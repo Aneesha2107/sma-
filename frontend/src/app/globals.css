@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+:root {
+  --color-ivory: #faf8f5;
+  --color-cream: #f5f0e6;
+  --color-cream-soft: #fdfcf8;
+  --color-charcoal: #333333;
+  --color-charcoal-light: #5a5a5a;
+  --color-black: #0a0a0a;
+  --color-champagne: #d4af37;
+  --color-champagne-muted: #b8860b;
+  --color-border: #e5e0d8;
+  --color-border-light: #f0ebe3;
+}
+
+@theme inline {
+  --color-background: var(--color-ivory);
+  --color-foreground: var(--color-black);
+  --color-muted: var(--color-charcoal-light);
+  --color-accent: var(--color-champagne);
+  --color-accent-muted: var(--color-champagne-muted);
+  --font-heading: var(--font-playfair);
+  --font-body: var(--font-inter);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-body);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    font-weight: 400;
+    letter-spacing: -0.015em;
+  }
+  p {
+    margin-bottom: 0;
+  }
+  a {
+    text-decoration: none;
+    color: inherit;
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+  }
+}
+
+@layer components {
+  .font-heading {
+    font-family: var(--font-heading);
+  }
+  .font-body {
+    font-family: var(--font-body);
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+}
