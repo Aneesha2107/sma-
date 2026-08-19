@@ -1,4 +1,6 @@
 import Image from "next/image";
+"use client";
+
 import { motion } from "framer-motion";
 import { LinkButton } from "@/components/ui/LinkButton";
 import { WhatsAppButton } from "@/components/ui/WhatsAppButton";

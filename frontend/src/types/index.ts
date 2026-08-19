@@ -63,10 +63,20 @@ export interface CourseModule {
 }
 
 export type GalleryCategory =
+  | "all"
   | "bridal"
   | "makeup"
   | "party"
+  | "haldi"
+  | "birthday"
+  | "engagement"
+  | "reception"
+  | "prosthetic"
+  | "groom"
   | "hairstyling"
+  | "draping"
+  | "facial"
+  | "cleanup"
   | "beauty"
   | "students"
   | "academy"

@@ -1,7 +1,9 @@
-import { type AnchorHTMLAttributes, useEffect, useState } from "react";
+"use client";
+
+import { type HTMLAttributes, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
-interface FloatingWhatsAppProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
+interface FloatingWhatsAppProps extends HTMLAttributes<HTMLDivElement> {
   message?: string;
 }
 

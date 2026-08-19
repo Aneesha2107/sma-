@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SITE_CONFIG, NAV_LINKS } from "@/lib/site";
-import { Instagram, Youtube, Facebook, MapPin, Phone, Mail } from "lucide-react";
+import { SocialIcon } from "@/components/ui/SocialIcon";
+import { MapPin, Phone, Mail } from "lucide-react";
 
 export function Footer() {
   return (
@@ -22,7 +23,7 @@ export function Footer() {
                 aria-label="Instagram"
                 className="flex h-9 w-9 items-center justify-center rounded-full border border-border text-foreground hover:border-accent hover:text-accent"
               >
-                <Instagram size={18} />
+                <SocialIcon platform="instagram" size={18} />
               </a>
               <a
                 href={SITE_CONFIG.social.youtube}
@@ -31,7 +32,7 @@ export function Footer() {
                 aria-label="YouTube"
                 className="flex h-9 w-9 items-center justify-center rounded-full border border-border text-foreground hover:border-accent hover:text-accent"
               >
-                <Youtube size={18} />
+                <SocialIcon platform="youtube" size={18} />
               </a>
               <a
                 href={SITE_CONFIG.social.facebook}
@@ -40,7 +41,7 @@ export function Footer() {
                 aria-label="Facebook"
                 className="flex h-9 w-9 items-center justify-center rounded-full border border-border text-foreground hover:border-accent hover:text-accent"
               >
-                <Facebook size={18} />
+                <SocialIcon platform="facebook" size={18} />
               </a>
             </div>
           </div>
