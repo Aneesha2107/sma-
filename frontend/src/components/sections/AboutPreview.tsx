@@ -33,7 +33,7 @@ export function AboutPreview() {
             transition={{ duration: 0.6, delay: 0.2 }}
           >
             <h2 className="font-heading text-3xl font-medium tracking-tight text-foreground sm:text-4xl">
-              The Artist Behind Shila's Makeover &amp; Academy
+              The Artist Behind Shila&apos;s Makeover &amp; Academy
             </h2>
 
             <p className="mt-4 text-muted">

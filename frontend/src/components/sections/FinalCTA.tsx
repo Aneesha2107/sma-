@@ -19,7 +19,7 @@ export function FinalCTA() {
             Ready for your next look?
           </h2>
           <p className="mt-4 text-lg text-charcoal-light">
-            Let's create something beautiful together.
+            Let&apos;s create something beautiful together.
           </p>
         </motion.div>
 

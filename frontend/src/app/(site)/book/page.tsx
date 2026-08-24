@@ -177,7 +177,7 @@ export default function BookPage() {
           </div>
 
           <p className="text-center text-xs text-muted">
-            You'll be redirected to WhatsApp to confirm your enquiry. You can also{" "}
+            You&apos;ll be redirected to WhatsApp to confirm your enquiry. You can also{" "}
             <a
               href={`tel:${process.env.NEXT_PUBLIC_PHONE_NUMBER ?? "+91-9545247280"}`}
               className="text-foreground underline"

@@ -1,24 +1,113 @@
 @import "tailwindcss";
 
+/* Make Tailwind's `dark:` variant follow the `.dark` class set by next-themes */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================================
+   Design tokens
+   - `:root`  = light theme (luxury beauty: ivory, cream, blush,
+                peach, rose, burgundy, champagne gold, chocolate)
+   - `.dark`  = dark luxury (deep charcoal, soft black, dark
+                burgundy, plum/rose, muted champagne gold)
+   Components reference these via @theme tokens, so they adapt
+   automatically to the active theme.
+   ============================================================ */
 :root {
-  --color-ivory: #faf8f5;
-  --color-cream: #f5f0e6;
-  --color-cream-soft: #fdfcf8;
-  --color-charcoal: #333333;
-  --color-charcoal-light: #5a5a5a;
-  --color-black: #0a0a0a;
-  --color-champagne: #d4af37;
-  --color-champagne-muted: #b8860b;
-  --color-border: #e5e0d8;
-  --color-border-light: #f0ebe3;
+  /* Semantic surfaces & text */
+  --background: #faf8f5;          /* ivory */
+  --foreground: #2a201c;          /* warm charcoal-brown */
+  --card: #ffffff;
+  --card-foreground: #2a201c;
+  --muted: #6b5b52;              /* warm taupe (secondary text) */
+  --muted-foreground: #8a7a70;
+  --border: #e7ded2;
+  --input: #e7ded2;
+  --ring: #c9a35b;
+
+  --primary: #722f37;            /* burgundy */
+  --primary-foreground: #faf8f5;
+  --secondary: #f5f0e6;          /* warm cream */
+  --secondary-foreground: #2a201c;
+  --accent: #c9a35b;             /* champagne gold */
+  --accent-foreground: #2a201c;
+  --destructive: #9c3030;
+
+  /* Brand palette */
+  --ivory: #faf8f5;
+  --cream: #f5f0e6;
+  --blush: #f6e0dd;
+  --peach: #fbe5d6;
+  --rose: #c75b6f;
+  --burgundy: #722f37;
+  --champagne: #c9a35b;
+  --chocolate: #4a3528;
+  --charcoal: #2a201c;
+  --charcoal-light: #6b5b52;
+}
+
+.dark {
+  --background: #181412;          /* deep warm charcoal / soft black */
+  --foreground: #f3ece1;          /* warm cream text */
+  --card: #221d1a;
+  --card-foreground: #f3ece1;
+  --muted: #b6a397;
+  --muted-foreground: #94857a;
+  --border: #3a322d;
+  --input: #3a322d;
+  --ring: #c9a35b;
+
+  --primary: #a84b5d;            /* lighter burgundy for contrast */
+  --primary-foreground: #f7f1e8;
+  --secondary: #2a2421;
+  --secondary-foreground: #f3ece1;
+  --accent: #d4b06a;             /* muted champagne gold */
+  --accent-foreground: #181412;
+  --destructive: #d4685f;
+
+  --ivory: #15110f;              /* darkest surface */
+  --cream: #221d1a;              /* dark surface */
+  --blush: #3a2623;
+  --peach: #3a2c24;
+  --rose: #d47384;
+  --burgundy: #a84b5d;
+  --champagne: #d4b06a;
+  --chocolate: #b08a72;
+  --charcoal: #f3ece1;           /* used as a text color in dark mode */
+  --charcoal-light: #b6a397;
 }
 
 @theme inline {
-  --color-background: var(--color-ivory);
-  --color-foreground: var(--color-black);
-  --color-muted: var(--color-charcoal-light);
-  --color-accent: var(--color-champagne);
-  --color-accent-muted: var(--color-champagne-muted);
+  /* Semantic */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+
+  /* Brand */
+  --color-ivory: var(--ivory);
+  --color-cream: var(--cream);
+  --color-blush: var(--blush);
+  --color-peach: var(--peach);
+  --color-rose: var(--rose);
+  --color-burgundy: var(--burgundy);
+  --color-champagne: var(--champagne);
+  --color-chocolate: var(--chocolate);
+  --color-charcoal: var(--charcoal);
+  --color-charcoal-light: var(--charcoal-light);
+
+  /* Typography */
   --font-heading: var(--font-playfair);
   --font-body: var(--font-inter);
 }
@@ -28,11 +117,13 @@
     scroll-behavior: smooth;
   }
   body {
-    background: var(--color-background);
-    color: var(--color-foreground);
+    background: var(--background);
+    color: var(--foreground);
     font-family: var(--font-body);
     font-size: 0.9375rem;
     line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
@@ -56,6 +147,11 @@
     height: auto;
     display: block;
   }
+  /* Visible focus for keyboard users */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
 }
 
 @layer components {
@@ -68,4 +164,38 @@
   .text-balance {
     text-wrap: balance;
   }
+}
+
+/* ============================================================
+   Theme transition — subtle, only on color-bearing properties.
+   Disabled when the user prefers reduced motion.
+   ============================================================ */
+@media (prefers-reduced-motion: no-preference) {
+  :where(html, body, header, footer, nav, main, section, article, aside,
+    div, span, a, button, input, textarea, select, h1, h2, h3, h4, h5, h6,
+    p, li, ul, ol, label, figure) {
+    transition:
+      background-color 0.3s ease,
+      border-color 0.3s ease,
+      color 0.3s ease,
+      fill 0.3s ease;
+  }
+}
+
+/* ============================================================
+   Theme toggle — swap sun/moon icons via the .dark class on
+   <html> (applied pre-hydration by next-themes). No JS state,
+   so there is no hydration mismatch.
+   ============================================================ */
+.theme-toggle .icon-sun {
+  display: none;
+}
+.theme-toggle .icon-moon {
+  display: inline-flex;
+}
+.dark .theme-toggle .icon-sun {
+  display: inline-flex;
+}
+.dark .theme-toggle .icon-moon {
+  display: none;
 }

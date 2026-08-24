@@ -180,7 +180,7 @@ export default function AcademyPage() {
             Ready to Start Your Makeup Career?
           </h2>
           <p className="mt-4 text-sm text-charcoal-light">
-            Send us a quick enquiry and we'll get back to you about the next
+            Send us a quick enquiry and we&apos;ll get back to you about the next
             available batch.
           </p>
           <div className="mt-8">

@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { NAV_LINKS, SITE_CONFIG } from "@/lib/site";
 import { Menu, X } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 interface NavItemProps {
   href: string;
@@ -58,7 +59,7 @@ export function Navbar() {
     <header
       className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
         scrolled
-          ? "bg-cream/90 shadow-sm backdrop-blur-sm"
+          ? "bg-background/90 shadow-sm backdrop-blur-sm"
           : "bg-transparent"
       }`}
     >
@@ -71,23 +72,27 @@ export function Navbar() {
           {NAV_LINKS.map((link) => (
             <NavItem key={link.href} href={link.href} label={link.label} />
           ))}
+          <ThemeToggle />
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsOpen(true)}
-          className="md:hidden p-2 text-foreground hover:text-accent focus-visible:outline-2 focus-visible:outline-2-offset-2 focus-visible:outline-foreground rounded-full"
-          aria-label="Open menu"
-          aria-expanded={isOpen}
-        >
-          <Menu size={20} />
-        </button>
+        <div className="flex items-center gap-1 md:hidden">
+          <ThemeToggle />
+          <button
+            type="button"
+            onClick={() => setIsOpen(true)}
+            className="p-2 text-foreground hover:text-accent focus-visible:outline-2 focus-visible:outline-2-offset-2 focus-visible:outline-foreground rounded-full"
+            aria-label="Open menu"
+            aria-expanded={isOpen}
+          >
+            <Menu size={20} />
+          </button>
+        </div>
       </nav>
 
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            className="md:hidden fixed inset-0 z-40 bg-cream/95 backdrop-blur-sm"
+            className="md:hidden fixed inset-0 z-40 bg-background/95 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
