@@ -1,59 +1,114 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Container } from "@/components/ui/Container";
-import { LogoutButton } from "@/components/auth/LogoutButton";
-import { SITE_CONFIG } from "@/lib/site";
-import { Calendar, Users, MessageCircle, Palette, ImageIcon } from "lucide-react";
+import {
+  Users,
+  MessageSquare,
+  Clock,
+  GraduationCap,
+  CheckCircle2,
+  Hourglass,
+  Award,
+} from "lucide-react";
+import { getAdminStats } from "@/lib/admin";
+import type { AdminStats } from "@/types";
+import { ErrorState } from "@/components/ui/StatusBadge";
 
-export default function AdminPage() {
-  const statCards = [
-    { label: "New Enquiries", value: "0", icon: <MessageCircle size={20} /> },
-    { label: "Bookings", value: "0", icon: <Calendar size={20} /> },
-    { label: "Services", value: "0", icon: <Palette size={20} /> },
-    { label: "Gallery Items", value: "0", icon: <ImageIcon size={20} /> },
-    { label: "Students", value: "0", icon: <Users size={20} /> },
-  ];
+export default function AdminDashboardPage() {
+  const [stats, setStats] = useState<AdminStats | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
 
-  const navItems = [
-    { label: "Dashboard", href: "/admin", icon: "📊" },
-    { label: "Services", href: "/admin/services", icon: "💄" },
-    { label: "Courses", href: "/admin/courses", icon: "🎓" },
-    { label: "Gallery", href: "/admin/gallery", icon: "🖼️" },
-    { label: "Testimonials", href: "/admin/testimonials", icon: "💬" },
-    { label: "Achievements", href: "/admin/achievements", icon: "🏆" },
-    { label: "Bookings", href: "/admin/bookings", icon: "📅" },
-    { label: "Enquiries", href: "/admin/enquiries", icon: "📨" },
-  ];
+  function load() {
+    getAdminStats()
+      .then((data) => {
+        setStats(data);
+        setError("");
+      })
+      .catch((err: Error) => setError(err.message))
+      .finally(() => setLoading(false));
+  }
+
+  useEffect(load, []);
+
+  const cards = stats
+    ? [
+        {
+          label: "Total Users",
+          value: stats.total_users,
+          icon: <Users size={20} />,
+          href: "/admin/students",
+        },
+        {
+          label: "Total Enquiries",
+          value: stats.total_enquiries,
+          icon: <MessageSquare size={20} />,
+          href: "/admin/enquiries",
+        },
+        {
+          label: "Pending Enquiries",
+          value: stats.pending_enquiries,
+          icon: <Clock size={20} />,
+          href: "/admin/enquiries",
+        },
+        {
+          label: "Total Enrollments",
+          value: stats.total_enrollments,
+          icon: <GraduationCap size={20} />,
+          href: "/admin/enrollments",
+        },
+        {
+          label: "Pending Enrollments",
+          value: stats.pending_enrollments,
+          icon: <Hourglass size={20} />,
+          href: "/admin/enrollments",
+        },
+        {
+          label: "Approved / Enrolled",
+          value: stats.approved_enrolled_students,
+          icon: <CheckCircle2 size={20} />,
+          href: "/admin/enrollments",
+        },
+        {
+          label: "Completed Students",
+          value: stats.completed_students,
+          icon: <Award size={20} />,
+          href: "/admin/enrollments",
+        },
+      ]
+    : [];
 
   return (
-    <div className="min-h-screen bg-ivory">
-      <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur-sm">
-        <Container>
-          <div className="flex h-16 items-center justify-between">
-            <Link
-              href="/admin"
-              className="font-heading text-lg font-medium text-foreground"
-            >
-              {SITE_CONFIG.name} · Admin
-            </Link>
-            <LogoutButton />
-          </div>
-        </Container>
-      </header>
+    <div>
+      <div>
+        <h1 className="font-heading text-2xl font-medium text-foreground">
+          Dashboard
+        </h1>
+        <p className="mt-1 text-sm text-muted">
+          Overview of students, enquiries, and enrollments.
+        </p>
+      </div>
 
-      <Container>
-        <div className="py-8">
-          <h1 className="font-heading text-2xl font-medium text-foreground">
-            Admin Dashboard
-          </h1>
-          <p className="mt-1 text-sm text-muted">
-            Phase 2 — Authentication and full dashboard functionality coming soon.
-          </p>
+      {error && (
+        <div className="mt-6">
+          <ErrorState message={error} onRetry={load} />
+        </div>
+      )}
 
-          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {statCards.map((card) => (
+      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {loading
+          ? Array.from({ length: 7 }).map((_, i) => (
               <div
+                key={i}
+                className="h-28 animate-pulse rounded-xl border border-border bg-card"
+              />
+            ))
+          : cards.map((card) => (
+              <Link
                 key={card.label}
-                className="rounded-xl border border-border bg-background p-4 shadow-sm"
+                href={card.href}
+                className="group rounded-xl border border-border bg-card p-5 shadow-sm transition-colors hover:border-accent"
               >
                 <div className="flex items-center gap-2 text-accent">
                   {card.icon}
@@ -61,29 +116,38 @@ export default function AdminPage() {
                     {card.label}
                   </span>
                 </div>
-              </div>
+                <p className="mt-3 font-heading text-3xl font-medium text-foreground">
+                  {card.value}
+                </p>
+              </Link>
             ))}
-          </div>
+      </div>
 
-          <div className="mt-10 rounded-xl border border-border bg-background p-6 shadow-sm">
-            <h2 className="font-heading text-lg font-medium text-foreground mb-4">
-              Management
-            </h2>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {navItems.slice(1).map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="flex items-center justify-center gap-2 rounded-lg border border-border bg-cream px-4 py-3 text-center text-sm font-medium text-foreground transition-colors hover:border-accent hover:text-accent"
-                >
-                  <span aria-hidden="true">{item.icon}</span>
-                  {item.label}
-                </Link>
-              ))}
-            </div>
-          </div>
+      <div className="mt-10 rounded-xl border border-border bg-card p-6 shadow-sm">
+        <h2 className="font-heading text-lg font-medium text-foreground">
+          Quick actions
+        </h2>
+        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <Link
+            href="/admin/enquiries"
+            className="flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-3 text-center text-sm font-medium text-foreground transition-colors hover:border-accent hover:text-accent"
+          >
+            <MessageSquare size={16} /> Manage Enquiries
+          </Link>
+          <Link
+            href="/admin/enrollments"
+            className="flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-3 text-center text-sm font-medium text-foreground transition-colors hover:border-accent hover:text-accent"
+          >
+            <GraduationCap size={16} /> Manage Enrollments
+          </Link>
+          <Link
+            href="/admin/students"
+            className="flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 py-3 text-center text-sm font-medium text-foreground transition-colors hover:border-accent hover:text-accent"
+          >
+            <Users size={16} /> View Students
+          </Link>
         </div>
-      </Container>
+      </div>
     </div>
   );
 }

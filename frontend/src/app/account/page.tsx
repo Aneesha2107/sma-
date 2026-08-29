@@ -1,21 +1,66 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { Container } from "@/components/ui/Container";
+import { getMyEnquiries } from "@/lib/enquiry";
+import { getMyEnrollments } from "@/lib/enrollment";
+import type { UserEnquiry, UserEnrollment } from "@/types";
+
+function formatDate(value?: string) {
+  if (!value) return "—";
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString();
+}
+
+function StatusPill({ label, tone }: { label: string; tone: "neutral" | "accent" }) {
+  return (
+    <span
+      className={
+        "inline-block rounded-full px-2.5 py-0.5 text-xs font-medium " +
+        (tone === "accent"
+          ? "bg-accent/10 text-accent"
+          : "bg-secondary text-foreground")
+      }
+    >
+      {label}
+    </span>
+  );
+}
 
 export default function AccountPage() {
   const router = useRouter();
   const { user, loading } = useAuth();
+
+  const [enquiries, setEnquiries] = useState<UserEnquiry[] | null>(null);
+  const [enrollments, setEnrollments] = useState<UserEnrollment[] | null>(null);
+  const [listError, setListError] = useState("");
 
   useEffect(() => {
     if (!loading && !user) {
       router.replace(`/login?from=${encodeURIComponent("/account")}`);
     }
   }, [loading, user, router]);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    Promise.all([getMyEnquiries(), getMyEnrollments()])
+      .then(([eq, en]) => {
+        if (!active) return;
+        setEnquiries(eq);
+        setEnrollments(en);
+      })
+      .catch((err: Error) => {
+        if (active) setListError(err.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   if (loading || !user) {
     return (
@@ -31,7 +76,7 @@ export default function AccountPage() {
   return (
     <main className="min-h-screen bg-background py-16">
       <Container>
-        <div className="mx-auto max-w-2xl">
+        <div className="mx-auto max-w-3xl">
           <div className="flex items-center gap-4 rounded-2xl border border-border bg-card p-6">
             <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-accent text-2xl font-medium text-accent-foreground">
               {initials}
@@ -41,42 +86,96 @@ export default function AccountPage() {
                 {user.full_name ?? "Your account"}
               </h1>
               <p className="text-sm text-muted">{user.email}</p>
+              <p className="mt-1 text-xs uppercase tracking-wide text-muted">
+                {user.role} member
+              </p>
             </div>
           </div>
 
-          <dl className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-border bg-card p-4">
-              <dt className="text-xs uppercase tracking-wide text-muted">
-                Role
-              </dt>
-              <dd className="mt-1 text-sm font-medium capitalize text-foreground">
-                {user.role}
-              </dd>
+          {listError && (
+            <p role="alert" className="mt-6 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {listError}
+            </p>
+          )}
+
+          {/* My Enquiries */}
+          <section className="mt-10">
+            <h2 className="font-heading text-xl font-medium text-foreground">
+              My Enquiries
+            </h2>
+            <div className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
+              {enquiries === null ? (
+                <div className="p-6 text-sm text-muted">Loading…</div>
+              ) : enquiries.length === 0 ? (
+                <div className="p-6 text-sm text-muted">
+                  You have not submitted any enquiries yet.
+                </div>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {enquiries.map((eq) => (
+                    <li key={eq.id} className="p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-medium text-foreground">
+                          {eq.subject || eq.message.slice(0, 60)}
+                        </p>
+                        <StatusPill label={eq.status} tone="neutral" />
+                      </div>
+                      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+                        <span>Type: {eq.enquiry_type}</span>
+                        <span>Submitted: {formatDate(eq.created_at)}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-            <div className="rounded-xl border border-border bg-card p-4">
-              <dt className="text-xs uppercase tracking-wide text-muted">
-                User ID
-              </dt>
-              <dd className="mt-1 text-sm font-medium text-foreground">
-                #{user.id}
-              </dd>
+          </section>
+
+          {/* My Courses / Enrollments */}
+          <section className="mt-10">
+            <h2 className="font-heading text-xl font-medium text-foreground">
+              My Courses
+            </h2>
+            <div className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
+              {enrollments === null ? (
+                <div className="p-6 text-sm text-muted">Loading…</div>
+              ) : enrollments.length === 0 ? (
+                <div className="p-6 text-sm text-muted">
+                  You are not enrolled in any courses yet.
+                </div>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {enrollments.map((en) => (
+                    <li key={en.id} className="p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-medium text-foreground">
+                          {en.course?.title ?? `Course #${en.course_id}`}
+                        </p>
+                        <StatusPill label={en.status} tone="accent" />
+                      </div>
+                      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+                        <span>Completion: {en.completion_status}</span>
+                        <span>Enrolled: {formatDate(en.created_at)}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-            {user.created_at && (
-              <div className="rounded-xl border border-border bg-card p-4 sm:col-span-2">
-                <dt className="text-xs uppercase tracking-wide text-muted">
-                  Member since
-                </dt>
-                <dd className="mt-1 text-sm font-medium text-foreground">
-                  {new Date(user.created_at).toLocaleDateString()}
-                </dd>
-              </div>
-            )}
-          </dl>
+            <div className="mt-4">
+              <Link
+                href="/academy"
+                className="text-sm font-medium text-accent underline-offset-2 hover:underline"
+              >
+                Browse courses →
+              </Link>
+            </div>
+          </section>
 
           {user.role === "admin" && (
             <Link
               href="/admin"
-              className="mt-6 inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background transition-colors hover:bg-foreground/90"
+              className="mt-8 inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background transition-colors hover:bg-foreground/90"
             >
               Go to admin dashboard →
             </Link>

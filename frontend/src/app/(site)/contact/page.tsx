@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Container } from "@/components/ui/Container";
 import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
 import { SocialIcon } from "@/components/ui/SocialIcon";
+import { EnquiryForm } from "@/components/enquiry/EnquiryForm";
 import { SITE_CONFIG } from "@/lib/site";
 import { MapPin, Phone, Mail } from "lucide-react";
 
@@ -108,9 +109,16 @@ export default function ContactPage() {
                 />
               </div>
             </div>
+            </div>
           </div>
-        </div>
-      </Container>
-    </div>
+
+          <div className="mx-auto mt-16 max-w-2xl">
+            <EnquiryForm
+              title="Send us an enquiry"
+              description="Prefer to write to us? Send your enquiry below and we'll get back to you."
+            />
+          </div>
+        </Container>
+      </div>
   );
 }

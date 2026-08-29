@@ -131,6 +131,85 @@ export interface BookingEnquiry {
   message?: string;
 }
 
+// =============================================
+// ENQUIRIES & ENROLLMENTS (Phase 2E)
+// =============================================
+export type EnquiryStatus = "Pending" | "Reviewed" | "Contacted" | "Closed";
+
+export type EnquiryType =
+  | "MAKEUP"
+  | "BEAUTY"
+  | "COURSE"
+  | "GENERAL"
+  | "OTHER";
+
+export interface UserSummary {
+  id: number;
+  full_name: string;
+  email: string;
+}
+
+export interface AdminUser {
+  id: number;
+  full_name: string;
+  email: string;
+  role: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminStats {
+  total_users: number;
+  total_enquiries: number;
+  pending_enquiries: number;
+  total_enrollments: number;
+  pending_enrollments: number;
+  approved_enrolled_students: number;
+  completed_students: number;
+}
+
+export interface UserEnquiry {
+  id: number;
+  user_id?: number | null;
+  user?: UserSummary | null;
+  name: string;
+  email: string;
+  phone?: string | null;
+  subject?: string | null;
+  message: string;
+  enquiry_type: EnquiryType | string;
+  status: EnquiryStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export type EnrollmentStatus =
+  | "PENDING"
+  | "APPROVED"
+  | "ENROLLED"
+  | "COMPLETED"
+  | "CANCELLED";
+
+export type CompletionStatus = "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
+
+export interface CourseSummary {
+  id: number;
+  title: string;
+  slug: string;
+}
+
+export interface UserEnrollment {
+  id: number;
+  user_id: number;
+  user?: UserSummary | null;
+  course_id: number;
+  status: EnrollmentStatus;
+  completion_status: CompletionStatus;
+  created_at: string;
+  updated_at: string;
+  course?: CourseSummary | null;
+}
+
 export interface NavLink {
   label: string;
   href: string;

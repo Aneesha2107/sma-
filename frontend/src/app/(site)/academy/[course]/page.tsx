@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { COURSES } from "@/lib/data";
 import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
+import { EnrollButton } from "@/components/enrollment/EnrollButton";
 import { academyEnquiryMessage } from "@/lib/whatsapp";
 import { Clock, GraduationCap, Users, Award, FileText, Calendar } from "lucide-react";
 
@@ -112,6 +113,12 @@ export default async function CoursePage({ params }: CoursePageProps) {
                   Enrollment Open
                 </span>
               )}
+
+              <EnrollButton
+                courseSlug={course.slug}
+                courseTitle={course.title}
+                className="w-full"
+              />
 
               <WhatsAppButton
                 message={academyEnquiryMessage()}

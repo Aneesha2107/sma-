@@ -1,11 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
 import { serviceEnquiryMessage } from "@/lib/whatsapp";
+import { submitEnquiry } from "@/lib/enquiry";
+import { useAuth } from "@/context/AuthContext";
+import type { EnquiryType } from "@/types";
 
 interface FormData {
   name: string;
+  email: string;
   phone: string;
   service: string;
   date: string;
@@ -13,9 +18,34 @@ interface FormData {
   message: string;
 }
 
+function deriveType(service?: string): EnquiryType {
+  if (!service) return "GENERAL";
+  const s = service.toLowerCase();
+  if (s.includes("academy")) return "COURSE";
+  const beauty = [
+    "facial",
+    "cleanup",
+    "threading",
+    "waxing",
+    "haircut",
+    "hair treatment",
+    "manicure",
+    "pedicure",
+  ];
+  if (beauty.some((b) => s.includes(b))) return "BEAUTY";
+  return "MAKEUP";
+}
+
+type Status = "idle" | "loading" | "success" | "error";
+
 export default function BookPage() {
+  const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
+  const [status, setStatus] = useState<Status>("idle");
+  const [error, setError] = useState("");
   const [formData, setFormData] = useState<FormData>({
     name: "",
+    email: "",
     phone: "",
     service: "",
     date: "",
@@ -30,20 +60,76 @@ export default function BookPage() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const msg = serviceEnquiryMessage({
-      serviceName: formData.service || "a service",
-      customerName: formData.name,
-      phone: formData.phone,
-      preferredDate: formData.date,
-      location: formData.location,
-      note: formData.message,
-    });
-    window.open(
-      `https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "9545247280"}?text=${encodeURIComponent(msg)}`,
-      "_blank",
-      "noopener,noreferrer",
+    if (authLoading) return;
+    if (!user) {
+      router.push(`/login?from=${encodeURIComponent("/book")}`);
+      return;
+    }
+
+    setStatus("loading");
+    setError("");
+    try {
+      await submitEnquiry({
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        subject: `Booking: ${formData.service || "a service"}`,
+        enquiry_type: deriveType(formData.service),
+        message: [
+          `Service: ${formData.service || "N/A"}`,
+          `Preferred date: ${formData.date || "N/A"}`,
+          `Location: ${formData.location || "N/A"}`,
+          formData.message ? `Notes: ${formData.message}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      });
+      setStatus("success");
+    } catch (err) {
+      setStatus("error");
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    }
+  }
+
+  const inputClass =
+    "mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent";
+
+  if (status === "success") {
+    return (
+      <div className="py-16">
+        <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8">
+          <div className="rounded-2xl border border-border bg-card p-8 text-center">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-accent/10 text-accent">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            </div>
+            <h1 className="font-heading text-2xl font-medium text-foreground">
+              Enquiry received
+            </h1>
+            <p className="mt-2 text-sm text-muted">
+              Thank you, {formData.name || "we"}&apos;ve received your booking
+              enquiry. Our team will confirm the details with you shortly.
+            </p>
+            <div className="mt-6 flex justify-center">
+              <WhatsAppButton
+                message={serviceEnquiryMessage({
+                  serviceName: formData.service || "a service",
+                  customerName: formData.name,
+                  phone: formData.phone,
+                  preferredDate: formData.date,
+                  location: formData.location,
+                  note: formData.message,
+                })}
+                label="Chat on WhatsApp"
+                size="lg"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
     );
   }
 
@@ -55,24 +141,61 @@ export default function BookPage() {
             Book an Appointment
           </h1>
           <p className="mt-4 text-muted">
-            Fill in your details and continue to WhatsApp to confirm your booking.
+            Fill in your details and we&apos;ll get back to you to confirm your
+            booking.
           </p>
         </div>
 
+        {!user && !authLoading && (
+          <div className="mb-6 rounded-md border border-accent/30 bg-accent/5 px-3 py-2 text-sm text-foreground">
+            Please{" "}
+            <a
+              href={`/login?from=${encodeURIComponent("/book")}`}
+              className="font-medium text-accent underline-offset-2 hover:underline"
+            >
+              log in
+            </a>{" "}
+            or{" "}
+            <a
+              href={`/register?from=${encodeURIComponent("/book")}`}
+              className="font-medium text-accent underline-offset-2 hover:underline"
+            >
+              create an account
+            </a>{" "}
+            to send a booking enquiry.
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} className="space-y-5">
-          <div>
-            <label htmlFor="name" className="block text-sm font-medium text-foreground">
-              Full Name <span className="text-accent">*</span>
-            </label>
-            <input
-              id="name"
-              name="name"
-              type="text"
-              required
-              value={formData.name}
-              onChange={handleChange}
-              className="mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
-            />
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div>
+              <label htmlFor="name" className="block text-sm font-medium text-foreground">
+                Full Name <span className="text-accent">*</span>
+              </label>
+              <input
+                id="name"
+                name="name"
+                type="text"
+                required
+                value={formData.name}
+                onChange={handleChange}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label htmlFor="email" className="block text-sm font-medium text-foreground">
+                Email <span className="text-accent">*</span>
+              </label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                required
+                value={formData.email}
+                onChange={handleChange}
+                className={inputClass}
+              />
+            </div>
           </div>
 
           <div>
@@ -86,7 +209,7 @@ export default function BookPage() {
               required
               value={formData.phone}
               onChange={handleChange}
-              className="mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+              className={inputClass}
             />
           </div>
 
@@ -100,7 +223,7 @@ export default function BookPage() {
               required
               value={formData.service}
               onChange={handleChange}
-              className="mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+              className={inputClass}
             >
               <option value="">Select a service</option>
               <option>Bridal Makeup</option>
@@ -131,7 +254,7 @@ export default function BookPage() {
               required
               value={formData.date}
               onChange={handleChange}
-              className="mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+              className={inputClass}
             />
           </div>
 
@@ -146,7 +269,7 @@ export default function BookPage() {
               required
               value={formData.location}
               onChange={handleChange}
-              className="mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+              className={inputClass}
             />
           </div>
 
@@ -160,32 +283,50 @@ export default function BookPage() {
               rows={4}
               value={formData.message}
               onChange={handleChange}
-              className="mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+              className={inputClass}
             />
           </div>
 
-          <div className="pt-2">
-            <button
-              type="submit"
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D36F] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#1ebe65] focus-visible:outline-2 focus-visible:outline-2-offset-2 focus-visible:outline-[#25D36F]"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12.04 2.01C6.49 2.01 2.02 6.48 2.02 12.03c0 2.12.56 4.16 1.62 5.92l-1.05 3.77a.76.76 0 0 0 .95.95l3.86-1.11c1.68 1.02 3.6 1.54 5.61 1.54 5.55 0 10.04-4.47 10.04-10.02S17.6 2.01 12.04 2.01z" />
-              </svg>
-              Continue on WhatsApp
-            </button>
-          </div>
+          {error && (
+            <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {error}
+            </p>
+          )}
 
-          <p className="text-center text-xs text-muted">
-            You&apos;ll be redirected to WhatsApp to confirm your enquiry. You can also{" "}
-            <a
-              href={`tel:${process.env.NEXT_PUBLIC_PHONE_NUMBER ?? "+91-9545247280"}`}
-              className="text-foreground underline"
-            >
-              call us directly
-            </a>
-            .
-          </p>
+          <button
+            type="submit"
+            disabled={
+              status === "loading" ||
+              authLoading ||
+              !formData.name ||
+              !formData.email ||
+              !formData.phone ||
+              !formData.service ||
+              !formData.date ||
+              !formData.location
+            }
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background transition-colors hover:bg-foreground/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {status === "loading" && (
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            )}
+            {!user ? "Login to send enquiry" : status === "loading" ? "Sending…" : "Submit Enquiry"}
+          </button>
+
+          <div className="pt-2 text-center">
+            <WhatsAppButton
+              message={serviceEnquiryMessage({
+                serviceName: formData.service || "a service",
+                customerName: formData.name,
+                phone: formData.phone,
+                preferredDate: formData.date,
+                location: formData.location,
+                note: formData.message,
+              })}
+              label="Or chat on WhatsApp"
+              size="md"
+            />
+          </div>
         </form>
       </div>
     </div>

@@ -1,5 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
+from enum import Enum
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
@@ -9,6 +10,14 @@ from app.models.enquiry import EnquiryStatus
 from app.models.enrollment import CompletionStatus, EnrollmentStatus
 from app.models.payment import PaymentStatus
 from app.models.user import Role
+
+
+class EnquiryType(str, Enum):
+    MAKEUP = "MAKEUP"
+    BEAUTY = "BEAUTY"
+    COURSE = "COURSE"
+    GENERAL = "GENERAL"
+    OTHER = "OTHER"
 
 
 # ----------------------------- User -----------------------------
@@ -35,6 +44,15 @@ class UserRead(UserBase):
     updated_at: datetime
 
 
+class UserSummary(BaseModel):
+    """Safe, password-free projection of a user for admin listings."""
+
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    full_name: str
+    email: str
+
+
 # --------------------------- Auth (Phase 2C) ---------------------------
 class RegisterRequest(BaseModel):
     email: EmailStr
@@ -58,13 +76,14 @@ class EnquiryCreate(BaseModel):
     phone: Optional[str] = None
     subject: Optional[str] = None
     message: str
-    enquiry_type: str = "general"
+    enquiry_type: EnquiryType = EnquiryType.GENERAL
 
 
 class EnquiryRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
     user_id: Optional[int] = None
+    user: Optional[UserSummary] = None
     name: str
     email: EmailStr
     phone: Optional[str] = None
@@ -73,6 +92,11 @@ class EnquiryRead(BaseModel):
     enquiry_type: str
     status: EnquiryStatus
     created_at: datetime
+    updated_at: datetime
+
+
+class EnquiryStatusUpdate(BaseModel):
+    status: EnquiryStatus
 
 
 # ----------------------------- Course -----------------------------
@@ -109,20 +133,48 @@ class CourseRead(CourseBase):
     updated_at: datetime
 
 
+# ----------------------------- Course (summary) -----------------------------
+class CourseSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    title: str
+    slug: str
+
+
 # ----------------------------- Enrollment -----------------------------
 class EnrollmentCreate(BaseModel):
-    course_id: int
+    course_id: Optional[int] = None
+    course_slug: Optional[str] = None
 
 
 class EnrollmentRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
     user_id: int
+    user: Optional[UserSummary] = None
     course_id: int
     status: EnrollmentStatus
     completion_status: CompletionStatus
     created_at: datetime
     updated_at: datetime
+    course: Optional[CourseSummary] = None
+
+
+class AdminStats(BaseModel):
+    """Aggregated, non-fabricated counts for the admin dashboard overview."""
+
+    total_users: int
+    total_enquiries: int
+    pending_enquiries: int
+    total_enrollments: int
+    pending_enrollments: int
+    approved_enrolled_students: int
+    completed_students: int
+
+
+class EnrollmentStatusUpdate(BaseModel):
+    status: Optional[EnrollmentStatus] = None
+    completion_status: Optional[CompletionStatus] = None
 
 
 # ----------------------------- Payment -----------------------------

@@ -26,7 +26,7 @@ class Enquiry(Base, TimestampMixin):
     subject: Mapped[str | None] = mapped_column(String(200), nullable=True)
     message: Mapped[str] = mapped_column(Text)
     enquiry_type: Mapped[str] = mapped_column(
-        String(50), default="general", nullable=False
+        String(50), default="GENERAL", nullable=False
     )
     status: Mapped[EnquiryStatus] = mapped_column(
         SAEnum(EnquiryStatus), default=EnquiryStatus.PENDING, nullable=False
