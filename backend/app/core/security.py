@@ -37,7 +37,9 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 
 # ------------------------------- JWT ------------------------------------
-def create_access_token(subject: str, expires_minutes: int | None = None) -> str:
+def create_access_token(
+    subject: str, role: str | None = None, expires_minutes: int | None = None
+) -> str:
     expire = datetime.now(timezone.utc) + timedelta(
         minutes=(
             expires_minutes
@@ -45,7 +47,9 @@ def create_access_token(subject: str, expires_minutes: int | None = None) -> str
             else settings.ACCESS_TOKEN_EXPIRE_MINUTES
         )
     )
-    payload = {"sub": subject, "exp": expire}
+    payload: dict = {"sub": subject, "exp": expire}
+    if role is not None:
+        payload["role"] = role
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
@@ -76,11 +80,15 @@ def get_current_user(
     return user
 
 
-def require_admin(user: User = Depends(get_current_user)) -> User:
-    """Allow only users with the ADMIN role. Reused by future admin APIs."""
+def get_current_admin(user: User = Depends(get_current_user)) -> User:
+    """Allow only users with the ADMIN role. Reused by admin APIs."""
     if user.role != Role.ADMIN:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Admin access required",
         )
     return user
+
+
+# Backwards-compatible alias.
+require_admin = get_current_admin

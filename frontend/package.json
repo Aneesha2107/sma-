@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --webpack",
+    "frontend": "next dev --webpack",
+    "backend": "cd backend && python -m uvicorn app.main:app --reload",
+    "dev": "concurrently \"npm run frontend\" \"npm run backend\"",
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint"

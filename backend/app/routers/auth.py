@@ -35,7 +35,7 @@ def login(data: LoginRequest, db: Session = Depends(get_db)):
             detail="Invalid email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    token = create_access_token(subject=str(user.id))
+    token = create_access_token(subject=str(user.id), role=user.role.value)
     return TokenResponse(access_token=token, token_type="bearer")
 
 

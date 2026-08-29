@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
-import { LogoutButton } from "@/components/admin/LogoutButton";
+import { LogoutButton } from "@/components/auth/LogoutButton";
 import { SITE_CONFIG } from "@/lib/site";
 import { Calendar, Users, MessageCircle, Palette, ImageIcon } from "lucide-react";
 

@@ -10,6 +10,7 @@ from app.core.config import settings
 from app.database.base import Base
 from app.database.connection import engine
 from app.routers import auth as auth_router
+from app.routers import admin as admin_router
 
 # Ensure all models are imported so Base.metadata is populated for create_all.
 import app.models  # noqa: F401
@@ -45,6 +46,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router.router, prefix="/api/auth")
+app.include_router(admin_router.router, prefix="/api/admin")
 
 
 @app.exception_handler(Exception)

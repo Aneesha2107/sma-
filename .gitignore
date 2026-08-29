@@ -8,3 +8,10 @@ __pycache__/
 Thumbs.db
 .idea/
 .vscode/
+
+# Generated caches / build artifacts
+*.tsbuildinfo
+*.db
+*.sqlite
+*.sqlite3
+*.err

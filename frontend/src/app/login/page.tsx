@@ -4,6 +4,7 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { SITE_CONFIG } from "@/lib/site";
+import { useAuth } from "@/context/AuthContext";
 
 function EyeIcon({ open }: { open: boolean }) {
   return open ? (
@@ -19,11 +20,12 @@ function EyeIcon({ open }: { open: boolean }) {
   );
 }
 
-function AdminLoginForm() {
+function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { login } = useAuth();
 
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -33,25 +35,13 @@ function AdminLoginForm() {
     e.preventDefault();
     setError("");
     setLoading(true);
-
     try {
-      const res = await fetch("/api/admin/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
-      });
-
-      if (res.ok) {
-        const from = searchParams.get("from");
-        router.push(from && from.startsWith("/admin") ? from : "/admin");
-        router.refresh();
-        return;
-      }
-
-      const data = await res.json().catch(() => ({}));
-      setError(data.error ?? "Unable to sign in. Please try again.");
-    } catch {
-      setError("Network error. Please check your connection and try again.");
+      await login(email, password);
+      const from = searchParams.get("from");
+      router.push(from && from.startsWith("/") ? from : "/account");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to sign in.");
     } finally {
       setLoading(false);
     }
@@ -68,27 +58,27 @@ function AdminLoginForm() {
             >
               {SITE_CONFIG.name}
             </Link>
-            <p className="mt-2 text-sm text-muted">Admin Sign In</p>
+            <p className="mt-2 text-sm text-muted">Sign in to your account</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5" noValidate>
             <div>
               <label
-                htmlFor="username"
+                htmlFor="email"
                 className="block text-sm font-medium text-foreground"
               >
-                Username or Email
+                Email
               </label>
               <input
-                id="username"
-                name="username"
-                type="text"
-                autoComplete="username"
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
                 required
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 className="mt-1 block w-full rounded-md border border-border bg-background px-3 py-2.5 text-sm text-foreground placeholder:text-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
-                placeholder="admin"
+                placeholder="you@example.com"
               />
             </div>
 
@@ -143,6 +133,16 @@ function AdminLoginForm() {
             </button>
           </form>
 
+          <p className="mt-6 text-center text-sm text-muted">
+            Don&apos;t have an account?{" "}
+            <Link
+              href="/register"
+              className="text-accent underline-offset-2 hover:underline"
+            >
+              Create one
+            </Link>
+          </p>
+
           <div className="mt-6 text-center">
             <Link
               href="/"
@@ -152,19 +152,15 @@ function AdminLoginForm() {
             </Link>
           </div>
         </div>
-
-        <p className="mt-4 text-center text-xs text-muted">
-          Protected area. Authorized personnel only.
-        </p>
       </div>
     </main>
   );
 }
 
-export default function AdminLoginPage() {
+export default function LoginPage() {
   return (
     <Suspense fallback={null}>
-      <AdminLoginForm />
+      <LoginForm />
     </Suspense>
   );
 }
