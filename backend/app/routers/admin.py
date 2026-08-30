@@ -6,8 +6,10 @@ from app.core.security import get_current_admin
 from app.database.connection import get_db
 from app.models.enquiry import Enquiry, EnquiryStatus
 from app.models.enrollment import CompletionStatus, Enrollment, EnrollmentStatus
+from app.models.payment import Payment, PaymentStatus
 from app.models.user import User
 from app.schemas import (
+    AdminPaymentRead,
     AdminStats,
     EnquiryRead,
     EnquiryStatusUpdate,
@@ -104,6 +106,46 @@ def update_enrollment_status(
     db.commit()
     db.refresh(enrollment)
     return enrollment
+
+
+# --------------------------- Payments (admin) ---------------------------
+@router.get("/payments", response_model=list[AdminPaymentRead])
+def list_payments(
+    status_filter: PaymentStatus | None = None,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    """Admin-only: list all payments with student and course details."""
+    query = db.query(Payment).options(
+        joinedload(Payment.user),
+        joinedload(Payment.enrollment).joinedload(Enrollment.course),
+    )
+    if status_filter is not None:
+        query = query.filter(Payment.status == status_filter)
+    return query.order_by(Payment.created_at.desc()).all()
+
+
+@router.get("/payments/{payment_id}", response_model=AdminPaymentRead)
+def get_payment(
+    payment_id: int,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    """Admin-only: view a single payment with student and course details."""
+    payment = (
+        db.query(Payment)
+        .options(
+            joinedload(Payment.user),
+            joinedload(Payment.enrollment).joinedload(Enrollment.course),
+        )
+        .filter(Payment.id == payment_id)
+        .first()
+    )
+    if payment is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Payment not found"
+        )
+    return payment
 
 
 # --------------------------- Students (admin) ---------------------------

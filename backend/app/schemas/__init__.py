@@ -196,9 +196,65 @@ class PaymentRead(BaseModel):
     currency: str
     provider: Optional[str] = None
     provider_payment_id: Optional[str] = None
+    razorpay_order_id: Optional[str] = None
     status: PaymentStatus
     created_at: datetime
     updated_at: datetime
+
+
+class PaymentWithDetails(PaymentRead):
+    """User-facing payment including the related enrollment and course."""
+
+    enrollment: Optional[EnrollmentRead] = None
+
+
+class AdminPaymentRead(PaymentRead):
+    """Admin-facing payment including the student and course details."""
+
+    user: Optional[UserSummary] = None
+    enrollment: Optional[EnrollmentRead] = None
+
+
+class PaymentStatusFilter(str, Enum):
+    PENDING = "PENDING"
+    PROCESSING = "PROCESSING"
+    PAID = "PAID"
+    FAILED = "FAILED"
+    REFUNDED = "REFUNDED"
+    VERIFIED = "VERIFIED"
+
+
+class PaymentOrderCreate(BaseModel):
+    """Request to create a Razorpay order for a given enrollment."""
+
+    enrollment_id: int
+
+
+class PaymentOrderResponse(BaseModel):
+    """Razorpay order ready to be handed to the Checkout SDK.
+
+    ``amount`` is in paise (Razorpay's unit) and ``key_id`` is the public
+    key the Checkout SDK needs to render the payment modal.
+    """
+
+    payment_id: int
+    order_id: str
+    amount: int
+    currency: str
+    key_id: str
+    receipt: str
+
+
+class PaymentVerifyRequest(BaseModel):
+    """Payload the Checkout SDK returns to the client on success."""
+
+    razorpay_order_id: str
+    razorpay_payment_id: str
+    razorpay_signature: str
+
+
+class PaymentVerifyResponse(BaseModel):
+    payment: PaymentWithDetails
 
 
 # ----------------------------- Certificate -----------------------------

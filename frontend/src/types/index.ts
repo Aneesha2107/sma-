@@ -215,3 +215,48 @@ export interface NavLink {
   href: string;
   external?: boolean;
 }
+
+// =============================================
+// PAYMENTS (Phase 2G)
+// =============================================
+export type PaymentStatus =
+  | "PENDING"
+  | "PROCESSING"
+  | "PAID"
+  | "FAILED"
+  | "REFUNDED"
+  | "VERIFIED";
+
+export interface UserPayment {
+  id: number;
+  user_id: number;
+  enrollment_id?: number | null;
+  amount: string | number;
+  currency: string;
+  provider?: string | null;
+  provider_payment_id?: string | null;
+  razorpay_order_id?: string | null;
+  status: PaymentStatus;
+  created_at: string;
+  updated_at: string;
+  enrollment?: UserEnrollment | null;
+}
+
+export interface AdminPayment extends UserPayment {
+  user?: UserSummary | null;
+}
+
+export interface PaymentOrderResponse {
+  payment_id: number;
+  order_id: string;
+  amount: number;
+  currency: string;
+  key_id: string;
+  receipt: string;
+}
+
+export interface PaymentVerifyRequest {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}

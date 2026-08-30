@@ -80,6 +80,23 @@ export function roleTone(role: string): BadgeTone {
   return role === "ADMIN" ? "info" : "neutral";
 }
 
+export function paymentStatusTone(status: string): BadgeTone {
+  switch (status) {
+    case "PAID":
+    case "VERIFIED":
+      return "success";
+    case "PENDING":
+    case "PROCESSING":
+      return "amber";
+    case "FAILED":
+      return "danger";
+    case "REFUNDED":
+      return "neutral";
+    default:
+      return "neutral";
+  }
+}
+
 export function EmptyState({
   icon,
   title,

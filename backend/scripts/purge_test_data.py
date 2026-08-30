@@ -8,10 +8,16 @@ Deletes ONLY:
 Never deletes admin accounts, real users, or courses.
 """
 import re
+import os
+import sys
+
+# Ensure the backend package root is importable when run as a script.
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.database.connection import SessionLocal
 from app.models.enquiry import Enquiry
 from app.models.enrollment import Enrollment
+from app.models.payment import Payment
 from app.models.user import Role, User
 
 UUID_RE = re.compile(r"^u[0-9a-f]{8}@example\.com$")
@@ -40,6 +46,9 @@ def main() -> None:
 
         # Delete dependent records first (safe even with ORM cascade).
         for uid in target_ids:
+            db.query(Payment).filter(Payment.user_id == uid).delete(
+                synchronize_session=False
+            )
             db.query(Enrollment).filter(Enrollment.user_id == uid).delete(
                 synchronize_session=False
             )

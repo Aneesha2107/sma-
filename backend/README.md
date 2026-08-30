@@ -214,6 +214,94 @@ returns `409`.
   (raises `403`). Use this in upcoming enrollment/payment/certificate/admin
   routers.
 
+## Payments — Razorpay (Phase 2G)
+
+Enrollment fees are collected through **Razorpay** (test mode). The backend is
+the single authority for order creation and signature/webhook verification.
+
+### Where the API keys are configured
+
+Razorpay credentials are read from `backend/.env` (the git-ignored file). The
+settings live in `app/core/config.py`:
+
+```env
+# backend/.env  (never commit this file)
+RAZORPAY_KEY_ID=<test key id>
+RAZORPAY_KEY_SECRET=<test key secret>
+RAZORPAY_WEBHOOK_SECRET=<webhook secret>
+```
+
+Get the keys from the **Razorpay Dashboard → Settings → API Keys** (ensure
+**Test Mode** is active). The webhook secret is separate — create it under
+**Settings → Webhooks**.
+
+### Security — secrets must never be committed
+
+- `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` are **secrets**. They must
+  only ever live in your local `.env` (which is git-ignored) or your deployment
+  secrets store. **Never** paste them into source code, the README, or Git.
+- The frontend **never** receives or needs the Razorpay secret. The browser
+  only loads the Checkout SDK with the **public key id** (`RAZORPAY_KEY_ID`).
+- The public key id is returned securely from the backend's **create-order**
+  response (only after eligibility is verified), so the frontend does not read
+  env vars for it and does not trust the client to decide who may pay.
+
+### Endpoints (student)
+
+| Method | Path                       | Auth | Description |
+| ------ | -------------------------- | ---- | ----------- |
+| POST   | `/api/payments/create-order` | JWT | Verify eligibility & create a Razorpay order; returns the public `key_id` |
+| POST   | `/api/payments/verify`     | JWT  | Verify the Checkout signature and mark the payment `PAID` |
+| GET    | `/api/payments/me`         | JWT  | List the current user's payments |
+| GET    | `/api/payments/{id}`       | JWT  | Single payment (ownership enforced) |
+
+Admin endpoints under `/api/admin/payments` (`GET` list, `GET /{id}`) expose
+payments with student + course details for `ADMIN` users only.
+
+### Webhook
+
+```
+POST /api/payments/webhook
+```
+
+After payment, Razorpay delivers events to this endpoint (it is not exposed in
+the OpenAPI docs; it is hit by Razorpay, not by the browser).
+
+**Configure the webhook URL in Razorpay to point at the publicly deployed
+backend**, for example:
+
+```
+https://YOUR_BACKEND_DOMAIN/api/payments/webhook
+```
+
+Do **not** use `http://localhost` as the webhook URL in production — Razorpay
+must be able to reach it over the public internet. For local development, use a
+tunnel (e.g. `ngrok`) pointing at `http://localhost:8000/api/payments/webhook`.
+
+**The webhook secret configured in Razorpay must match** exactly:
+
+```
+RAZORPAY_WEBHOOK_SECRET=<the same value in backend/.env>
+```
+
+Every delivery is signature-verified against that secret; requests with an
+invalid signature are rejected with `400`. Re-deliveries are handled
+idempotently (already-`PAID` payments are not re-processed).
+
+**Supported webhook events:**
+
+| Event               | Effect                                |
+| ------------------- | ------------------------------------- |
+| `payment.captured`  | Mark the payment `PAID`               |
+| `payment.failed`    | Mark the payment `FAILED`             |
+| `refund.created`    | Mark the payment `REFUNDED`           |
+
+### Payment lifecycle
+
+`PENDING` → `PROCESSING` (order created) → `PAID` | `FAILED`. A `PAID` payment
+cannot be created twice for the same enrollment (`409`); verifying an
+already-`PAID` payment is a safe, idempotent no-op.
+
 ## Status
 
 - ✅ FastAPI app, CORS, global error handling, `/api/health`

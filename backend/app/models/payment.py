@@ -32,6 +32,9 @@ class Payment(Base, TimestampMixin):
     provider_payment_id: Mapped[str | None] = mapped_column(
         String(255), nullable=True
     )
+    razorpay_order_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, index=True
+    )
     status: Mapped[PaymentStatus] = mapped_column(
         SAEnum(PaymentStatus), default=PaymentStatus.PENDING, nullable=False
     )

@@ -7,6 +7,7 @@ import {
   MessageSquare,
   GraduationCap,
   Users,
+  CreditCard,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +15,7 @@ const links = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/enquiries", label: "Enquiries", icon: MessageSquare },
   { href: "/admin/enrollments", label: "Enrollments", icon: GraduationCap },
+  { href: "/admin/payments", label: "Payments", icon: CreditCard },
   { href: "/admin/students", label: "Students", icon: Users },
 ];
 

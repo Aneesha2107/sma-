@@ -6,9 +6,11 @@ import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { Container } from "@/components/ui/Container";
+import { PaymentButton } from "@/components/payment/PaymentButton";
 import { getMyEnquiries } from "@/lib/enquiry";
 import { getMyEnrollments } from "@/lib/enrollment";
-import type { UserEnquiry, UserEnrollment } from "@/types";
+import { getMyPayments } from "@/lib/payments";
+import type { UserEnquiry, UserEnrollment, UserPayment } from "@/types";
 
 function formatDate(value?: string) {
   if (!value) return "—";
@@ -37,6 +39,7 @@ export default function AccountPage() {
 
   const [enquiries, setEnquiries] = useState<UserEnquiry[] | null>(null);
   const [enrollments, setEnrollments] = useState<UserEnrollment[] | null>(null);
+  const [payments, setPayments] = useState<UserPayment[] | null>(null);
   const [listError, setListError] = useState("");
 
   useEffect(() => {
@@ -48,11 +51,12 @@ export default function AccountPage() {
   useEffect(() => {
     if (!user) return;
     let active = true;
-    Promise.all([getMyEnquiries(), getMyEnrollments()])
-      .then(([eq, en]) => {
+    Promise.all([getMyEnquiries(), getMyEnrollments(), getMyPayments()])
+      .then(([eq, en, pay]) => {
         if (!active) return;
         setEnquiries(eq);
         setEnrollments(en);
+        setPayments(pay);
       })
       .catch((err: Error) => {
         if (active) setListError(err.message);
@@ -61,6 +65,12 @@ export default function AccountPage() {
       active = false;
     };
   }, [user]);
+
+  const refreshPayments = () => {
+    getMyPayments()
+      .then((pay) => setPayments(pay))
+      .catch((err: Error) => setListError(err.message));
+  };
 
   if (loading || !user) {
     return (
@@ -145,20 +155,38 @@ export default function AccountPage() {
                 </div>
               ) : (
                 <ul className="divide-y divide-border">
-                  {enrollments.map((en) => (
-                    <li key={en.id} className="p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-medium text-foreground">
-                          {en.course?.title ?? `Course #${en.course_id}`}
-                        </p>
-                        <StatusPill label={en.status} tone="accent" />
-                      </div>
-                      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-                        <span>Completion: {en.completion_status}</span>
-                        <span>Enrolled: {formatDate(en.created_at)}</span>
-                      </div>
-                    </li>
-                  ))}
+                  {enrollments.map((en) => {
+                    const paid =
+                      payments?.some(
+                        (p) =>
+                          p.enrollment_id === en.id &&
+                          (p.status === "PAID" || p.status === "VERIFIED"),
+                      ) ?? false;
+                    const canPay =
+                      !paid && en.status !== "CANCELLED";
+                    return (
+                      <li key={en.id} className="p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="font-medium text-foreground">
+                            {en.course?.title ?? `Course #${en.course_id}`}
+                          </p>
+                          <StatusPill label={en.status} tone="accent" />
+                        </div>
+                        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+                          <span>Completion: {en.completion_status}</span>
+                          <span>Enrolled: {formatDate(en.created_at)}</span>
+                        </div>
+                        {canPay && (
+                          <div className="mt-3">
+                            <PaymentButton
+                              enrollmentId={en.id}
+                              onPaid={refreshPayments}
+                            />
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>
@@ -180,6 +208,45 @@ export default function AccountPage() {
               Go to admin dashboard →
             </Link>
           )}
+
+          {/* My Payments */}
+          <section className="mt-10">
+            <h2 className="font-heading text-xl font-medium text-foreground">
+              My Payments
+            </h2>
+            <div className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
+              {payments === null ? (
+                <div className="p-6 text-sm text-muted">Loading…</div>
+              ) : payments.length === 0 ? (
+                <div className="p-6 text-sm text-muted">
+                  You have not made any payments yet.
+                </div>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {payments.map((p) => (
+                    <li key={p.id} className="p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-medium text-foreground">
+                          {p.enrollment?.course?.title ??
+                            `Enrollment #${p.enrollment_id ?? ""}`}
+                        </p>
+                        <StatusPill
+                          label={p.status}
+                          tone={p.status === "PAID" || p.status === "VERIFIED" ? "accent" : "neutral"}
+                        />
+                      </div>
+                      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+                        <span>
+                          Amount: {p.currency} {p.amount}
+                        </span>
+                        <span>Paid: {formatDate(p.created_at)}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
 
           <div className="mt-8">
             <LogoutButton />

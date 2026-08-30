@@ -1,9 +1,11 @@
 import type {
+  AdminPayment,
   AdminStats,
   AdminUser,
   CompletionStatus,
   EnquiryStatus,
   EnrollmentStatus,
+  PaymentStatus,
   UserEnquiry,
   UserEnrollment,
 } from "@/types";
@@ -94,4 +96,16 @@ export async function getAdminUsers(search?: string): Promise<AdminUser[]> {
   const res = await authedFetch(`/api/admin/users${q}`);
   if (!res.ok) await parseError(res);
   return (await res.json()) as AdminUser[];
+}
+
+export async function getAdminPayments(
+  statusFilter?: PaymentStatus | "All",
+): Promise<AdminPayment[]> {
+  const q =
+    statusFilter && statusFilter !== "All"
+      ? `?status_filter=${encodeURIComponent(statusFilter)}`
+      : "";
+  const res = await authedFetch(`/api/admin/payments${q}`);
+  if (!res.ok) await parseError(res);
+  return (await res.json()) as AdminPayment[];
 }
